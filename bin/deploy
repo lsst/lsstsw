@@ -377,7 +377,7 @@ main() {
   test -f "${LSSTSW}/versiondb/.deployed" || ( # Clone the version database
     echo "::: Deploying versiondb"
     rm -rf versiondb
-    git clone "$VERSIONDB_REPO" versiondb
+    clone_versiondb "$VERSIONDB_REPO" versiondb
 
     git config -f versiondb/.git/config user.name "LSST DATA Management"
     git config -f versiondb/.git/config user.email "dm-devel@lists.lsst.org"
