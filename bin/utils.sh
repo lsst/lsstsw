@@ -36,6 +36,31 @@ config_curl() {
 }
 
 
+# `git add --sparse`, which lsst_build needs in a minimal clone, arrived in 2.34
+git_supports_minimal_clone() {
+  [[ $(git version) =~ ([0-9]+)\.([0-9]+) ]] || return 1
+  (( BASH_REMATCH[1] > 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] >= 34) ))
+}
+
+# Clone versiondb with only the newest commit and the content index, which is all
+# `lsst-build prepare` reads.  Falls back to a full clone.
+clone_versiondb() {
+  local repo=$1 dest=$2
+
+  if git_supports_minimal_clone &&
+    git clone --depth 1 --filter=blob:none --no-checkout "$repo" "$dest" &&
+    git -C "$dest" sparse-checkout set --no-cone /manifests/content_sha.db.txt &&
+    git -C "$dest" checkout
+  then
+    return 0
+  fi
+
+  print_error "Minimal versiondb clone unavailable; falling back to a full clone."
+  rm -rf "$dest"
+  git clone "$repo" "$dest"
+}
+
+
 # funcion to identify the platform
 discover_platform() {
   case $(uname -s) in
